@@ -1,0 +1,44 @@
+# A remote stand: copy to stands/<name>.toml (git-ignored) and use it as
+# `./bench bench --config <name>`. Addresses here are placeholders.
+
+# Benchmark port, TCP and UDP: the server side of every case listens on it and it
+# is the only port the client dials on the server host; open it in the firewall.
+port = 443
+# Where binaries, configurations and helpers are staged on both hosts.
+dir = "/opt/benchlab"
+# Lines of /proc/interrupts (awk pattern) whose IRQs move onto irq_cpus while the
+# stand is up; empty leaves IRQ affinity alone.
+irq = "mlx5_comp"
+# known_hosts = "~/.ssh/known_hosts_bench"
+# Where the iperf3 ends run. "nic": both on the client host in its own namespace, its
+# traffic to them taken by tproxy, so the server side reaches the sink over the NIC and both legs
+# of the proxy cross it; the server host must reach the client's addr on TCP 5201 and 7000 and
+# UDP 5201 and 9000. "veth": the older netns and veth pairs on both hosts, the sink behind the
+# server; only the encrypted leg crosses the NIC. WireGuard cores that are no proxy need "veth".
+# topology = "nic"
+
+[client]
+# Address for ssh, or an alias of ~/.ssh/config with auth = "alias".
+ssh = "192.0.2.10"
+# ssh_port = 22
+user = "debian"
+# auth: "key" (the key below), "agent" (ssh-agent) or "alias" (all from ~/.ssh/config).
+auth = "key"
+key = "~/.ssh/id_bench"
+# jump = "admin@192.0.2.1"
+# Address the proxy traffic uses, when not the ssh one (e.g. a private network).
+# addr = "198.51.100.10"
+# Budgets take distinct physical cores of proxy_cpus, the IRQs irq_cpus; iperf3,
+# the TLS site and RPS get load_cpus. Defaults with several L3 domains: the lower
+# half of the physical cores of the first one, the rest of them, the other
+# domains; with one: the lower half, and the upper half for both of the others.
+# proxy_cpus = "0-7"
+# irq_cpus = "8,10,12,14"
+# load_cpus = "16-31"
+
+[server]
+ssh = "192.0.2.11"
+user = "debian"
+auth = "key"
+key = "~/.ssh/id_bench"
+# addr = "198.51.100.11"

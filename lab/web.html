@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>benchlab</title>
+<style>
+:root{--bg:#0e1014;--panel:#151820;--panel2:#1b1f28;--line:#272c37;--fg:#e7e9ee;--mute:#8a93a4;--ours:#3fbf86;--ref:#e2a447;--bad:#ea6262;--acc:#3fbf86;--code:#0a0c10}
+:root[data-theme=light]{--bg:#f5f6f8;--panel:#fff;--panel2:#f8f9fb;--line:#e1e4ea;--fg:#1b1f27;--mute:#667085;--ours:#16935c;--ref:#c27b12;--bad:#d03b3b;--acc:#16935c;--code:#f0f2f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,sans-serif}
+.app{max-width:1200px;margin:16px auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+@media (max-width:1232px){.app{margin:0;border-radius:0;border-width:0 0 1px}}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;margin-right:10px}.logo span{color:var(--acc)}
+.tab{padding:5px 11px;border-radius:7px;color:var(--mute);font-size:13px;cursor:pointer;user-select:none}.tab.on{background:var(--panel2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.sp{flex:1}.pill{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.ok{color:var(--ours);border-color:color-mix(in srgb,var(--ours) 50%,transparent)}.pill.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg button{background:none;border:0;color:var(--mute);padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}.seg button.on{background:var(--panel2);color:var(--fg)}
+.grid{display:grid;gap:12px;padding:12px}.g2{grid-template-columns:1.45fr 1fr}.g3{grid-template-columns:200px 1fr}
+@media (max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0;overflow:auto}
+h3{font-size:13px;margin:0 0 8px;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;align-items:center}.kv>b{color:var(--mute);font-weight:500}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.stat div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px}.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--mute)}
+@media (max-width:560px){.stat{grid-template-columns:repeat(2,1fr)}}
+.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0}.prog i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child,.l{text-align:left}th{color:var(--mute);font-weight:500;font-size:12px}
+.win{color:var(--ours);font-weight:600}.lose{color:var(--bad);font-weight:600}.mute{color:var(--mute)}.err{color:var(--bad)}
+.mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);border:1px solid var(--line);border-radius:7px;padding:8px 10px;white-space:pre-wrap;word-break:break-all;overflow:auto;margin:6px 0}
+.log{height:170px}
+button.btn,a.btn{display:inline-block;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;font-size:13px;margin:2px 4px 2px 0;cursor:pointer;text-decoration:none}
+button.btn:disabled{opacity:.45;cursor:default}.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}.btn.red{color:var(--bad)}.btn.sm{padding:1px 7px;font-size:12px}
+.chips span{display:inline-block;margin:2px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);font-size:12px;cursor:pointer;user-select:none}
+.chips span.on{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:3px 7px;font:12px ui-monospace,monospace;max-width:100%}
+input.w{width:100%}input.n{width:5em}
+.legend span{margin-right:14px;font-size:12px;color:var(--mute)}.legend i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:3px}
+.q{display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.q .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}.empty b{display:block;color:var(--fg);margin-bottom:6px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;text-align:left}.steps div{flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel2)}
+.prob{border-left:3px solid var(--bad);padding:6px 10px;margin:8px 0;background:var(--panel);font-size:13px}.prob.warn{border-color:var(--ref)}
+a{color:var(--acc)}abbr{text-decoration:underline dotted;cursor:help}
+svg text{fill:var(--mute)}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="logo">bench<span>lab</span></span>
+    <span class="tab" data-tab="live" data-i="t.live">Live</span>
+    <span class="tab" data-tab="queue"><span data-i="t.queue">Queue</span> <span id="qn"></span></span>
+    <span class="tab" data-tab="hist" data-i="t.hist">History</span>
+    <span class="tab" data-tab="cmp" data-i="t.cmp">Compare</span>
+    <span class="tab" data-tab="stands" data-i="t.stands">Stands</span>
+    <span class="sp"></span>
+    <span class="pill" id="pill"></span>
+    <span class="seg" id="lang"><button data-l="en">EN</button><button data-l="ru">RU</button></span>
+    <span class="seg"><button id="theme" title="theme">◐</button></span>
+  </div>
+
+  <section data-tab="live">
+    <div id="live-empty" class="empty">
+      <b data-i="e.live">No run is active</b><span data-i="e.live2">Queue a job, or start one from the command line: it shows up here.</span>
+      <div class="steps">
+        <div><b data-i="s1">1 · Add a stand</b><span class="mute" data-i="s1d">Stands tab: ssh host, user, key, agent or alias</span></div>
+        <div><b data-i="s2">2 · Check</b><span class="mute" data-i="s2d">ssh, sudo, iperf3, modules, cgroup v2, path, port</span></div>
+        <div><b data-i="s3">3 · Prepare</b><span class="mute" data-i="s3d">installs what is missing, creates the work directory</span></div>
+        <div><b data-i="s4">4 · Queue a job</b><span class="mute" data-i="s4d">builds here, ships binaries over ssh, measures</span></div>
+        <div><b data-i="s5">5 · Watch and compare</b><span class="mute" data-i="s5d">live view, history, comparisons</span></div>
+      </div>
+    </div>
+    <div id="live-run" hidden>
+      <div class="grid g2">
+        <div class="card">
+          <h3 id="l-head"></h3>
+          <div class="mute" id="l-eta"></div>
+          <div class="prog"><i id="l-bar" style="width:0"></i></div>
+          <svg id="l-chart" viewBox="0 0 600 170" width="100%"></svg>
+          <div class="legend" id="l-legend"></div>
+        </div>
+        <div class="card">
+          <div class="stat">
+            <div><b id="st-gbps">—</b><span data-i="u.gbps">Gbit/s</span></div>
+            <div><b id="st-cpu">—</b><span><abbr data-tip="tip.cpu" data-i="st.cpu">CPU-s/GB client</abbr></span></div>
+            <div><b id="st-rss">—</b><span data-i="st.rss">MiB RSS client</span></div>
+            <div><b id="st-thr">—</b><span><abbr data-tip="tip.thr" data-i="st.thr">throttled</abbr></span></div>
+          </div>
+          <div class="kv" id="l-kv"></div>
+          <h3 style="margin-top:12px" data-i="shards">Client shard load</h3>
+          <svg id="l-shards" viewBox="0 0 300 64" width="100%"></svg>
+        </div>
+      </div>
+      <div class="grid g2" style="padding-top:0">
+        <div class="card"><h3 data-i="cells">Finished cells · median Gbit/s, up / down</h3><table id="l-cells"></table></div>
+        <div class="card">
+          <h3 data-i="log">Log</h3>
+          <div class="mono log" id="l-log"></div>
+          <button class="btn red" id="b-stop" data-i="b.stop">Stop</button>
+          <button class="btn" id="b-skip" data-i="b.skip">Skip cell</button>
+          <button class="btn" id="b-prof" data-i="b.prof">Profile 5 s</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="queue" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h3 data-i="newjob">New job</h3>
+        <div class="kv">
+          <b data-i="k.stand">Stand</b><span><select id="f-stand"></select></span>
+          <b data-i="k.build">Build</b><span><input class="w" id="f-build" placeholder="master"> <span class="mute" data-i="buildhint">ours: branch, commit or binary path</span></span>
+          <b data-i="k.kind">Kind</b><span class="seg" id="f-kind"><button data-v="bench" class="on" data-i="bench">Benchmark</button><button data-v="compat" data-i="compat">Compatibility</button></span>
+          <b data-i="k.cores">Cores</b><span class="chips" id="f-cores"></span>
+          <b data-i="k.cases">Cases</b><span><input class="w" id="f-cases" list="caselist" placeholder="vless.grpc.tls, vless.*.reality*"><datalist id="caselist"></datalist><span class="mute" id="f-match"></span></span>
+          <b data-i="k.tests">Tests</b><span class="chips" id="f-tests"></span>
+          <b class="rem"><abbr data-tip="tip.budget" data-i="k.budgets">CPU budgets</abbr></b><span class="chips rem" id="f-budgets"></span>
+          <b class="rem" data-i="k.streams">Streams</b><span class="chips rem" id="f-streams"></span>
+          <b class="cmp" data-i="k.netem">Netem</b><span class="chips cmp" id="f-netem"></span>
+          <b data-i="k.runs">Runs · seconds</b><span><input class="n" id="f-runs" type="number" min="1"> × <input class="n" id="f-seconds" type="number" min="1"> s</span>
+        </div>
+        <h3 style="margin-top:12px" data-i="cli">Equivalent command</h3>
+        <div class="mono" id="f-cmd"></div>
+        <span class="mute" id="f-est"></span><br>
+        <button class="btn pri" id="f-add" data-i="b.add">Add to queue</button>
+        <button class="btn" id="f-next" data-i="b.next">Run next</button>
+      </div>
+      <div class="card">
+        <h3 data-i="t.queue">Queue</h3>
+        <div id="q-list"></div>
+        <p class="mute" data-i="q.note">Runs started from the command line show here too and hold the stand lock; the queue waits for them.</p>
+        <button class="btn" id="q-pause"></button>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="hist" hidden>
+    <div class="grid"><div class="card">
+      <div id="h-empty" class="empty" hidden><b data-i="e.hist">No results yet</b><span data-i="e.hist2">Runs land in results/; queue one or run ./bench bench.</span></div>
+      <table id="h-table"></table>
+      <button class="btn" id="h-cmp" data-i="b.cmp">Compare selected</button>
+      <span class="mute" data-i="h.note">Pick two runs. ★ pins the baseline that Compare starts from.</span>
+    </div></div>
+  </section>
+
+  <section data-tab="cmp" hidden>
+    <div class="grid"><div class="card">
+      <div class="kv"><b>A</b><select id="c-a"></select><b>B</b><select id="c-b"></select></div>
+      <label class="mute"><input type="checkbox" id="c-only"> <span data-i="c.only">only changes beyond noise</span></label>
+      <div id="c-env"></div>
+      <svg id="c-chart" width="100%"></svg>
+      <p class="mute" id="c-note"></p>
+      <table id="c-table"></table>
+    </div></div>
+  </section>
+
+  <section data-tab="stands" hidden>
+    <div class="grid g3">
+      <div class="card"><h3 data-i="t.stands">Stands</h3><div id="s-list"></div>
+        <input id="s-new" placeholder="new-name" style="width:100%;margin-top:8px"><button class="btn sm" id="s-add" data-i="b.newstand">New</button>
+        <p class="mute" data-i="s.note">Profiles live in stands/*.toml outside git; the repository ships only stands/example.toml.</p></div>
+      <div class="card">
+        <h3 id="s-title"></h3>
+        <div class="kv" id="s-top"></div>
+        <div class="grid g2" style="padding:12px 0"><div id="s-client"></div><div id="s-server"></div></div>
+        <button class="btn pri" id="s-save" data-i="b.save">Save</button>
+        <button class="btn" id="s-check" data-i="b.check">Check</button>
+        <button class="btn" id="s-prep" data-i="b.prep">Prepare hosts</button>
+        <div id="s-res"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="toast"></div>
+<script>
+const I18N = {
+  "t.live": ["Live", "Сейчас"], "t.queue": ["Queue", "Очередь"], "t.hist": ["History", "История"], "t.cmp": ["Compare", "Сравнение"], "t.stands": ["Stands", "Стенды"],
+  "e.live": ["No run is active", "Сейчас ничего не идёт"], "e.live2": ["Queue a job, or start one from the command line: it shows up here.", "Поставьте задание в очередь или запустите из командной строки — оно появится здесь."],
+  "s1": ["1 · Add a stand", "1 · Добавить стенд"], "s1d": ["Stands tab: ssh host, user, key, agent or alias", "Вкладка «Стенды»: адрес ssh, пользователь, ключ, агент или алиас"],
+  "s2": ["2 · Check", "2 · Проверка"], "s2d": ["ssh, sudo, iperf3, modules, cgroup v2, path, port", "ssh, sudo, iperf3, модули, cgroup v2, путь, порт"],
+  "s3": ["3 · Prepare", "3 · Подготовка"], "s3d": ["installs what is missing, creates the work directory", "ставит недостающее, создаёт рабочий каталог"],
+  "s4": ["4 · Queue a job", "4 · Задание в очередь"], "s4d": ["builds here, ships binaries over ssh, measures", "сборка здесь, бинари по ssh, замер"],
+  "s5": ["5 · Watch and compare", "5 · Наблюдение"], "s5d": ["live view, history, comparisons", "живой ход, история, сравнения"],
+  "u.gbps": ["Gbit/s", "Гбит/с"], "st.cpu": ["CPU-s/GB client", "CPU-с/ГБ клиент"], "st.rss": ["MiB RSS client", "МиБ RSS клиент"], "st.thr": ["throttled", "троттлинг"],
+  "shards": ["Client shard load", "Нагрузка шардов клиента"], "cells": ["Finished cells · median Gbit/s, up / down", "Готовые ячейки · медиана Гбит/с, вверх / вниз"],
+  "log": ["Log", "Лог"], "b.stop": ["Stop", "Остановить"], "b.skip": ["Skip cell", "Пропустить ячейку"], "b.prof": ["Profile 5 s", "Профиль 5 с"],
+  "newjob": ["New job", "Новое задание"], "k.stand": ["Stand", "Стенд"], "k.build": ["Build", "Сборка"], "buildhint": ["ours: branch, commit or binary path", "ours: ветка, коммит или путь к бинарю"],
+  "k.kind": ["Kind", "Вид"], "bench": ["Benchmark", "Замер"], "compat": ["Compatibility", "Совместимость"], "k.cores": ["Cores", "Ядра"], "k.cases": ["Cases", "Случаи"],
+  "k.tests": ["Tests", "Тесты"], "k.budgets": ["CPU budgets", "Бюджеты CPU"], "k.streams": ["Streams", "Потоки"], "k.netem": ["Netem", "Netem"], "k.runs": ["Runs · seconds", "Прогоны · секунды"],
+  "cli": ["Equivalent command", "Та же команда в CLI"], "b.add": ["Add to queue", "В очередь"], "b.next": ["Run next", "Следующим"],
+  "q.note": ["Runs started from the command line show here too and hold the stand lock; the queue waits for them.", "Прогоны из командной строки тоже видны здесь и держат блокировку стенда; очередь их ждёт."],
+  "q.pause": ["Pause after current", "Пауза после текущего"], "q.resume": ["Resume", "Продолжить"], "q.empty": ["The queue is empty.", "Очередь пуста."],
+  "q.cli": ["from the command line", "из командной строки"], "q.wait": ["waiting for the stand", "ждёт стенд"],
+  "st.queued": ["queued", "в очереди"], "st.running": ["running", "идёт"], "st.done": ["done", "готово"], "st.failed": ["failed", "ошибка"], "st.cancelled": ["cancelled", "отменено"],
+  "e.hist": ["No results yet", "Результатов пока нет"], "e.hist2": ["Runs land in results/; queue one or run ./bench bench.", "Прогоны складываются в results/; поставьте задание или запустите ./bench bench."],
+  "b.cmp": ["Compare selected", "Сравнить выбранные"], "h.note": ["Pick two runs. ★ pins the baseline that Compare starts from.", "Выберите два прогона. ★ закрепляет эталон, с которым сравнивает «Сравнение»."],
+  "h.run": ["Run", "Прогон"], "h.when": ["When", "Когда"], "h.ahead": ["ours ahead", "ours впереди"], "h.again": ["again", "ещё раз"],
+  "c.only": ["only changes beyond noise", "только изменения сверх шума"], "c.note": ["Changes within stand noise (±{0}% median, ±{1}% p90) are grey.", "Изменения в пределах шума стенда (±{0}% медиана, ±{1}% p90) — серые."],
+  "c.env": ["The stands differ:", "Стенды различаются:"], "c.pick": ["Pick two runs with results.", "Выберите два прогона с результатами."], "c.none": ["Nothing to compare: no common case and core.", "Сравнивать нечего: нет общих случаев и ядер."],
+  "b.newstand": ["New", "Новый"], "s.note": ["Profiles live in stands/*.toml outside git; the repository ships only stands/example.toml.", "Профили лежат в stands/*.toml вне git; в репозитории только stands/example.toml."],
+  "b.save": ["Save", "Сохранить"], "b.check": ["Check", "Проверить"], "b.prep": ["Prepare hosts", "Подготовить хосты"],
+  "s.legacy": ["remote.local.toml (old format): Save writes it as a new profile under another name.", "remote.local.toml (старый формат): «Сохранить» запишет его как новый профиль под другим именем."],
+  "s.empty": ["No stands yet: type a name and press New, or copy stands/example.toml.", "Стендов пока нет: введите имя и нажмите «Новый» или скопируйте stands/example.toml."],
+  "client": ["Client", "Клиент"], "server": ["Server", "Сервер"], "fix": ["Fix", "Что сделать"], "skips": ["Skipped", "Пропускается"], "ready": ["Stand is ready", "Стенд готов"], "notready": ["Stand is not ready", "Стенд не готов"],
+  "checking": ["Checking… (ssh to both hosts)", "Проверка… (ssh на оба хоста)"], "saved": ["Saved", "Сохранено"],
+  "f.port": ["Benchmark port", "Порт замера"], "f.porthint": ["TCP + UDP; the server listens here, the only port between the hosts", "TCP + UDP; здесь слушает сервер, единственный порт между хостами"],
+  "f.dir": ["Work directory", "Рабочий каталог"], "f.irq": ["IRQ pattern", "Шаблон IRQ"], "f.kh": ["known_hosts", "known_hosts"], "f.topo": ["Topology", "Топология"], "f.topohint": ["nic: iperf3 on the client host, both legs over the NIC; veth: netns and veth", "nic: iperf3 на клиентском хосте, оба плеча через NIC; veth: netns и veth"],
+  "f.ssh": ["SSH host or alias", "Адрес SSH или алиас"], "f.sshport": ["SSH port", "Порт SSH"], "f.user": ["User", "Пользователь"], "f.auth": ["Authentication", "Вход"],
+  "f.key": ["Key file", "Файл ключа"], "f.jump": ["ProxyJump", "ProxyJump"], "f.addr": ["Proxy traffic address", "Адрес трафика прокси"], "f.addrhint": ["empty = the ssh host", "пусто = адрес ssh"],
+  "f.pcpu": ["Proxy CPUs", "CPU прокси"], "f.lcpu": ["Load CPUs", "CPU нагрузки"], "f.icpu": ["IRQ CPUs", "CPU прерываний"],
+  "l.budget": ["budget", "бюджет"], "l.streams": ["streams", "потоков"], "l.run": ["run", "прогон"], "l.cell": ["Cell {0}/{1}", "Ячейка {0}/{1}"], "l.left": ["about {0} left · ETA {1}", "осталось ~{0} · окончание в {1}"],
+  "l.end": ["Finished · exit {0}", "Завершён · код {0}"], "l.prev": ["{0}, same cell", "{0}, та же ячейка"], "l.warm": ["omitted", "отброшено"], "l.srv": ["Server", "Сервер"], "l.retr": ["Retransmits", "Перепосылки"], "l.wait": ["waiting for the first test", "ждём первый тест"],
+  "pill.idle": ["idle", "свободен"], "pill.run": ["● running on {0}", "● идёт на стенде «{0}»"], "n.done": ["benchlab: the queue is done", "benchlab: очередь закончилась"],
+  "tip.budget": ["N: N physical cores. NxF: N cores sharing a cpu.max quota of N×F CPUs, e.g. 2x0.5 is two cores with one CPU of time between them.", "N — N физических ядер. NxF — N ядер с общей квотой cpu.max на N×F CPU: 2x0.5 — два ядра и одно CPU времени на двоих."],
+  "tip.cpu": ["CPU seconds of the proxy process per GB carried; lower is better.", "Секунды CPU процесса прокси на гигабайт трафика; меньше — лучше."],
+  "tip.thr": ["Share of 10 ms quota periods in which the cgroup ran out of CPU.", "Доля 10-мс периодов квоты, в которых cgroup упёрлась в лимит CPU."],
+  "tip.omit": ["Seconds at the start of each test that iperf3 leaves out (slow start).", "Секунды в начале каждого теста, которые iperf3 не учитывает (разгон)."],
+};
+const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
+let lang = store.get("lang") || "en";
+const t = (k, ...a) => { const e = I18N[k]; let s = e ? (e[lang === "ru" ? 1 : 0] || e[0]) : k; a.forEach((v, i) => s = s.replace(`{${i}}`, v)); return s; };
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (v, d = 2) => v == null || isNaN(v) ? "—" : (+v).toFixed(d);
+const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(1) + "%";
+const hm = ts => new Date(ts * 1000).toTimeString().slice(0, 8);
+const dur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 5000); }
+async function api(path, body) {
+  const r = await fetch("/api/" + path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error: r.statusText}));
+  if (!r.ok || (j && j.error)) throw new Error(j.error || r.statusText);
+  return j;
+}
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+function applyI18n() {
+  document.documentElement.lang = lang;
+  $$("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
+  $$("[data-tip]").forEach(e => e.title = t(e.dataset.tip));
+  $$("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  renderAll();
+}
+$$("#lang button").forEach(b => b.onclick = () => { lang = b.dataset.l; store.set("lang", lang); applyI18n(); });
+const setTheme = th => { document.documentElement.dataset.theme = th; store.set("theme", th); };
+setTheme(store.get("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+$("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+
+let tab = location.hash.slice(1) || "live";
+function show(name) {
+  tab = name; location.hash = name;
+  $$(".tab").forEach(e => e.classList.toggle("on", e.dataset.tab === name));
+  $$("section").forEach(e => e.hidden = e.dataset.tab !== name);
+  ({hist: loadRuns, cmp: loadCompare, stands: loadStands, queue: loadQueue})[name]?.();
+}
+$$(".tab").forEach(e => e.onclick = () => show(e.dataset.tab));
+
+let L = null, src = null, liveRun = null, drawPending = false;
+const fresh = start => ({start, logs: [], results: [], refs: {}, ivs: [], cell: null, load: null, snap: null, done: 0, total: 0, end: null});
+function follow(run) {
+  if (src) src.close();
+  liveRun = run; L = null;
+  src = new EventSource("/api/events/" + encodeURIComponent(run));
+  src.onmessage = m => onEvent(JSON.parse(m.data));
+  src.onerror = () => { src.close(); src = null; };
+}
+function onEvent(e) {
+  if (e.ev === "start") L = fresh(e);
+  if (!L) return;
+  const c = L.cell;
+  switch (e.ev) {
+    case "log": L.logs.push(hm(e.t) + " " + e.msg); if (L.logs.length > 400) L.logs.splice(0, 100); break;
+    case "progress": L.done = e.done; L.total = e.total; break;
+    case "cell": L.cell = e; L.snap = null; break;
+    case "load": L.load = e; L.ivs = []; break;
+    case "iv": L.ivs.push(e); break;
+    case "snap": L.snap = e; if (c) L.refs[[c.case, c.budget, e.test, c.core].join("|")] = e.gbps; break;
+    case "result": L.results.push(e); break;
+    case "profile": L.logs.push(hm(e.t) + " profile " + e.host + ": " + e.path); break;
+    case "end": L.end = e; if (src) { src.close(); src = null; } break;
+  }
+  if (!drawPending) { drawPending = true; requestAnimationFrame(() => { drawPending = false; renderLive(); }); }
+}
+async function poll() {
+  try {
+    const j = await api("live");
+    $("#pill").textContent = j.run ? t("pill.run", j.stand || "?") : t("pill.idle");
+    $("#pill").className = "pill" + (j.run ? " ok" : "");
+    if (j.run && j.run !== liveRun && !(L && !L.end && src)) follow(j.run);
+  } catch (e) { $("#pill").textContent = e.message; $("#pill").className = "pill bad"; }
+}
+function chart() {
+  const ld = L.load, ivs = L.ivs, c = L.cell || {};
+  if (!ld) return `<text x="300" y="85" text-anchor="middle">${esc(t("l.wait"))}</text>`;
+  const span = Math.max(ld.seconds + ld.omit, ...ivs.map(i => i.s), 1);
+  const ref = Object.entries(L.refs).filter(([k]) => { const p = k.split("|"); return p[0] === c.case && p[1] === String(c.budget) && p[2] === ld.test && p[3] !== c.core; }).map(([k, v]) => [k.split("|")[3], v])[0];
+  const top = Math.max(1, ...ivs.map(i => i.gbps), ref ? ref[1] : 0) * 1.15;
+  const X = s => 40 + s / span * 550, Y = g => 140 - g / top * 125;
+  let svg = `<g stroke="var(--line)">${[0, .5, 1].map(f => `<line x1="40" x2="590" y1="${Y(top * f / 1.15)}" y2="${Y(top * f / 1.15)}"/>`).join("")}</g>`;
+  svg += [0, .5, 1].map(f => `<text x="34" y="${Y(top * f / 1.15) + 4}" font-size="11" text-anchor="end">${num(top * f / 1.15, 1)}</text>`).join("");
+  if (ld.omit) svg += `<rect x="40" y="15" width="${X(ld.omit) - 40}" height="125" fill="currentColor" opacity=".05"/><text x="44" y="160" font-size="11">${esc(t("l.warm"))}</text>`;
+  const color = c.core === "ours" ? "var(--ours)" : "var(--ref)";
+  const refColor = ref && (ref[0] === "ours" ? "var(--ours)" : c.core === "ours" ? "var(--ref)" : "var(--mute)");
+  if (ref) svg += `<line x1="40" x2="590" y1="${Y(ref[1])}" y2="${Y(ref[1])}" stroke="${refColor}" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+  if (ivs.length) {
+    const pts = [[0, 0], ...ivs.map(i => [i.s, i.gbps])];
+    svg += `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map(([s, g]) => X(s).toFixed(1) + "," + Y(g).toFixed(1)).join(" ")}"/>`;
+    const l = pts[pts.length - 1];
+    svg += `<circle cx="${X(l[0])}" cy="${Y(l[1])}" r="4" fill="${color}"/>`;
+  }
+  svg += `<text x="590" y="160" font-size="11" text-anchor="end">${esc(ld.test)} · ${num(span, 1)} s</text>`;
+  $("#l-legend").innerHTML = `<span><i style="background:${color}"></i>${esc(c.core || "")} · ${num(ivs.length ? ivs[ivs.length - 1].gbps : null)} ${esc(t("u.gbps"))}</span>` +
+    (ref ? `<span><i style="background:${refColor}"></i>${esc(t("l.prev", ref[0]))} · ${num(ref[1])}</span>` : "");
+  return svg;
+}
+function cellTable() {
+  const rows = {}, cores = [];
+  for (const r of L.results) {
+    const key = r.case + (r.budget ? " · " + r.budget : r.netem ? " @" + r.netem : "");
+    rows[key] ??= {};
+    if (!cores.includes(r.core)) cores.push(r.core);
+    const s = r.sample || {}, tests = Object.keys(s).filter(k => k !== "rss");
+    const pick = d => tests.filter(k => k.endsWith("-" + d)).sort((a, b) => parseInt(b.slice(1)) - parseInt(a.slice(1)))[0];
+    const up = pick("up"), down = pick("down");
+    (rows[key][r.core] ??= []).push(r.error ? {error: r.error} : r.verdict ? {verdict: r.verdict, up: r.gbps} : {up: up && s[up].gbps, down: down && s[down].gbps});
+  }
+  const med = a => { a = a.filter(v => v != null).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
+  const rival = cores.find(c => c !== "ours");
+  let h = `<tr><th>case</th>${cores.map(c => `<th>${esc(c)}</th>`).join("")}${rival && cores.includes("ours") ? "<th>Δ</th>" : ""}</tr>`;
+  for (const [key, by] of Object.entries(rows)) {
+    const m = {};
+    const cells = cores.map(c => {
+      const v = by[c]; if (!v) return `<td class="mute">…</td>`;
+      if (v.some(x => x.error)) return `<td class="err" title="${esc(v.find(x => x.error).error)}">FAIL</td>`;
+      if (v[0].verdict) return `<td>${esc(v[0].verdict)} ${num(v[0].up)}</td>`;
+      m[c] = med(v.map(x => x.up));
+      return `<td>${num(m[c])} / ${num(med(v.map(x => x.down)))}</td>`;
+    });
+    const d = m.ours && m[rival] ? (m.ours / m[rival] - 1) * 100 : null;
+    h += `<tr><td>${esc(key)}</td>${cells.join("")}${rival && cores.includes("ours") ? `<td class="${d > 0 ? "win" : d < 0 ? "lose" : ""}">${d == null ? "" : pct(d)}</td>` : ""}</tr>`;
+  }
+  return L.results.length ? h : "";
+}
+function renderLive() {
+  $("#live-empty").hidden = !!L; $("#live-run").hidden = !L;
+  if (!L) return;
+  const c = L.cell || {}, ld = L.load, s = L.snap || {}, st = L.start;
+  $("#l-head").textContent = [c.case || st.cases?.join(", "), c.core, c.budget && `${t("l.budget")} ${c.budget}`, ld && `${ld.streams} ${t("l.streams")}`, ld?.test, c.run && `${t("l.run")} ${c.run}/${c.runs}`].filter(Boolean).join(" · ");
+  let eta = L.total ? t("l.cell", L.done, L.total) : "";
+  if (L.end) eta = t("l.end", L.end.exit) + (L.end.error ? " · " + L.end.error : "");
+  else if (L.done && L.total) { const left = (Date.now() / 1000 - st.t) / L.done * (L.total - L.done); eta += " · " + t("l.left", dur(left), new Date(Date.now() + left * 1000).toTimeString().slice(0, 5)); }
+  $("#l-eta").textContent = `${st.run} · ${st.stand} · ${eta}`;
+  $("#l-bar").style.width = (L.total ? L.done / L.total * 100 : 0) + "%";
+  $("#l-chart").innerHTML = chart();
+  $("#st-gbps").textContent = num(s.gbps ?? (L.ivs.length ? L.ivs[L.ivs.length - 1].gbps : null));
+  $("#st-cpu").textContent = num(s.gw_proc_cpu_s_per_gb ?? s.gw_cpu_s_per_gb);
+  $("#st-rss").textContent = num(s.gw_rss_kib != null ? s.gw_rss_kib / 1024 : null, 1);
+  $("#st-thr").textContent = s.gw_throttled_share == null ? "—" : Math.round(s.gw_throttled_share * 100) + "%";
+  $("#l-kv").innerHTML = `<b>${esc(t("l.srv"))}</b><span>${num(s.server_proc_cpu_s_per_gb ?? s.server_cpu_s_per_gb)} CPU-s/GB · ${num(s.server_rss_kib != null ? s.server_rss_kib / 1024 : null, 1)} MiB${s.server_throttled_share != null ? " · " + Math.round(s.server_throttled_share * 100) + "%" : ""}</span>` +
+    `<b>${esc(t("l.retr"))}</b><span>${s.retransmits ?? "—"}</span><b><abbr title="${esc(t("tip.omit"))}">omit</abbr></b><span>${ld ? ld.omit + " s" : "—"}</span>`;
+  const sh = Object.entries(s.shards || {}), total = sh.reduce((a, [, v]) => a + v, 0) || 1, w = 300 / Math.max(sh.length, 1);
+  $("#l-shards").innerHTML = sh.map(([k, v], i) => { const h = Math.max(2, v / total * 50); return `<rect x="${i * w + 2}" y="${60 - h}" width="${w - 6}" height="${h}" rx="2" fill="var(--ours)"/><text x="${i * w + 4}" y="${56 - h}" font-size="10">${esc(k.split("#")[0].replace("shard-", "s"))} ${Math.round(v / total * 100)}%</text>`; }).join("");
+  $("#l-cells").innerHTML = cellTable();
+  const log = $("#l-log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+  log.textContent = L.logs.slice(-200).join("\n");
+  if (atEnd) log.scrollTop = log.scrollHeight;
+  const ctl = st.control || [], live = !L.end;
+  $("#b-stop").disabled = !live; $("#b-skip").disabled = !live || !ctl.includes("skip"); $("#b-prof").disabled = !live || !ctl.includes("profile");
+}
+$("#b-stop").onclick = guard(async () => { if (confirm(t("b.stop") + "?")) toast(JSON.stringify(await api("control/stop", {}))); });
+$("#b-skip").onclick = guard(async () => toast(JSON.stringify(await api("control/skip", {}))));
+$("#b-prof").onclick = guard(async () => toast(JSON.stringify(await api("control/profile", {}))));
+
+let META = null, Q = {jobs: []}, form = {kind: "bench", cores: ["ours"], tests: [], budgets: [], streams: [], netem: ["clean"]}, wasBusy = false;
+function chips(el, options, key) {
+  el.innerHTML = options.map(o => `<span data-v="${esc(o)}" class="${form[key].includes(String(o)) ? "on" : ""}">${esc(o)}</span>`).join("");
+  $$("span", el).forEach(s => s.onclick = () => { const v = s.dataset.v, a = form[key]; a.includes(v) ? a.splice(a.indexOf(v), 1) : a.push(v); renderForm(); });
+}
+const remote = () => form.stand && form.stand !== "local";
+function glob(p) { return new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$"); }
+function renderForm() {
+  if (!META) return;
+  const def = remote() ? META.remote : META.local;
+  $("#f-stand").innerHTML = ["local", ...META.stands].map(s => `<option ${s === form.stand ? "selected" : ""}>${esc(s)}</option>`).join("");
+  $$("#f-kind button").forEach(b => b.classList.toggle("on", b.dataset.v === form.kind));
+  chips($("#f-cores"), META.cores, "cores");
+  chips($("#f-tests"), remote() ? META.tests.remote : META.tests.local, "tests");
+  chips($("#f-budgets"), ["1", "2", "2x0.5", "4x0.25"], "budgets");
+  chips($("#f-streams"), ["1", "4", "16"], "streams");
+  chips($("#f-netem"), META.netem, "netem");
+  $$(".rem").forEach(e => e.hidden = !remote() || form.kind !== "bench");
+  $$(".cmp").forEach(e => e.hidden = form.kind !== "compat");
+  $("#f-tests").previousElementSibling.hidden = $("#f-tests").hidden = form.kind !== "bench";
+  $("#f-runs").placeholder = def.runs; $("#f-seconds").placeholder = def.seconds;
+  const pats = $("#f-cases").value.split(",").map(s => s.trim()).filter(Boolean), res = pats.map(glob);
+  const n = pats.length ? META.cases.filter(c => res.some(r => r.test(c))).length : META.cases.length;
+  $("#f-match").textContent = ` ${n} / ${META.cases.length}`;
+  const runs = +($("#f-runs").value || def.runs), budgets = remote() ? (form.budgets.length || def.budgets.length) : 1;
+  const cells = form.kind === "compat" ? n * form.cores.length ** 2 * Math.max(form.netem.length, 1) : n * form.cores.length * budgets * runs;
+  $("#f-est").textContent = `${cells} cells`;
+  clearTimeout(renderForm.h); renderForm.h = setTimeout(preview, 150);
+}
+function formBody() {
+  return {...form, build: $("#f-build").value, cases: $("#f-cases").value.split(","), runs: $("#f-runs").value, seconds: $("#f-seconds").value,
+    budgets: remote() ? form.budgets : [], streams: remote() ? form.streams : [], tests: form.kind === "bench" ? form.tests : []};
+}
+async function preview() {
+  try { const j = await api("argv", formBody()); $("#f-cmd").textContent = j.command; $("#f-cmd").classList.remove("err"); $("#f-add").disabled = $("#f-next").disabled = false; }
+  catch (e) { $("#f-cmd").textContent = e.message; $("#f-cmd").classList.add("err"); $("#f-add").disabled = $("#f-next").disabled = true; }
+}
+$("#f-stand").onchange = e => { form.stand = e.target.value; form.tests = []; renderForm(); };
+$$("#f-kind button").forEach(b => b.onclick = () => { form.kind = b.dataset.v; renderForm(); });
+["#f-cases", "#f-build", "#f-runs", "#f-seconds"].forEach(s => $(s).oninput = renderForm);
+const enqueue = next => guard(async () => {
+  if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+  await api("queue", {...formBody(), next}); loadQueue(); toast(t("st.queued"));
+});
+$("#f-add").onclick = enqueue(false); $("#f-next").onclick = enqueue(true);
+async function loadQueue() {
+  try { Q = await api("queue"); } catch (e) { return; }
+  const active = Q.jobs.filter(j => j.state === "queued" || j.state === "running");
+  $("#qn").textContent = active.length ? "· " + active.length : "";
+  const busy = active.length > 0 || !!Q.live;
+  if (wasBusy && !busy && window.Notification && Notification.permission === "granted") new Notification(t("n.done"));
+  wasBusy = busy;
+  const own = new Set(Q.jobs.map(j => j.run));
+  let h = Q.live && !own.has(Q.live.run) ? `<div class="q"><span class="pill ok">${esc(t("st.running"))}</span><span class="t">${esc(Q.live.run)} · ${esc(t("q.cli"))}</span></div>` : "";
+  h += Q.jobs.slice().reverse().filter(j => j.state !== "cancelled" || Date.now() / 1000 - j.created < 3600).map(j => {
+    const label = j.state === "queued" && j.waiting ? t("q.wait") : t("st." + j.state);
+    const cls = j.state === "running" || j.state === "done" ? "ok" : j.state === "failed" ? "bad" : "";
+    return `<div class="q"><span class="pill ${cls}">${esc(label)}${j.exit != null && j.state === "failed" ? " " + j.exit : ""}</span>
+      <span class="t" title="${esc(j.argv.join(" "))}">${esc(j.argv.join(" "))}</span>
+      ${j.run ? `<a class="btn sm" href="#hist" data-run="${esc(j.run)}">${esc(j.run)}</a>` : ""}
+      <a class="btn sm" href="/api/queue/${esc(j.id)}/log" target="_blank">log</a>
+      ${j.state === "queued" ? `<button class="btn sm" data-a="up" data-id="${esc(j.id)}">↑</button><button class="btn sm" data-a="down" data-id="${esc(j.id)}">↓</button>` : ""}
+      ${j.state === "queued" || j.state === "running" ? `<button class="btn sm red" data-a="cancel" data-id="${esc(j.id)}">✕</button>` : ""}</div>`;
+  }).join("");
+  $("#q-list").innerHTML = h || `<p class="mute">${esc(t("q.empty"))}</p>`;
+  $$("#q-list button").forEach(b => b.onclick = guard(async () => { await api(`queue/${b.dataset.id}/${b.dataset.a}`, {}); loadQueue(); }));
+  $$("#q-list a[data-run]").forEach(a => a.onclick = () => { follow(a.dataset.run); show("live"); return false; });
+  $("#q-pause").textContent = Q.paused ? t("q.resume") : t("q.pause");
+}
+$("#q-pause").onclick = guard(async () => { await api("queue/pause", {on: !Q.paused}); loadQueue(); });
+
+let RUNS = [], picked = [];
+async function loadRuns() { try { RUNS = await api("runs"); META = await api("meta"); } catch (e) { toast(e.message); } renderRuns(); }
+function renderRuns() {
+  $("#h-empty").hidden = RUNS.length > 0;
+  const base = META?.baseline;
+  $("#h-table").innerHTML = RUNS.length ? `<tr><th></th><th class="l">${esc(t("h.run"))}</th><th class="l">${esc(t("h.when"))}</th><th class="l">${esc(t("k.stand"))}</th><th class="l">ours</th><th class="l">${esc(t("k.cores"))}</th><th>${esc(t("h.ahead"))}</th><th></th><th></th></tr>` + RUNS.map(r => `
+    <tr><td><input type="checkbox" data-run="${esc(r.run)}" ${picked.includes(r.run) ? "checked" : ""} ${r.started && !r.error ? "" : "disabled"}></td>
+    <td class="l"><a href="#live" data-replay="${esc(r.run)}">${esc(r.run)}</a>${r.live ? ` <span class="pill ok">${esc(t("st.running"))}</span>` : ""}${r.exit ? ` <span class="pill bad" title="exit">${r.exit}</span>` : ""}</td>
+    <td class="l">${esc(r.started || "")}</td><td class="l">${esc(r.stand || "")}</td><td class="l">${esc(r.ours || "—")}</td>
+    <td class="l">${esc((r.cores || []).join(","))} · ${r.cases ?? "?"}</td>
+    <td>${esc(Object.entries(r.ahead || {}).map(([k, v]) => `${k} ${v}%`).join(", ") || "—")}</td>
+    <td><button class="btn sm" data-pin="${esc(r.run)}" title="baseline">${base === r.run ? "★" : "☆"}</button></td>
+    <td>${r.exit != null || r.ahead ? ["md", "csv", "json"].map(f => `<a class="btn sm" href="/api/runs/${encodeURIComponent(r.run)}/${f}">${f.toUpperCase()}</a>`).join("") : ""}
+      ${r.command ? `<button class="btn sm" data-again="${esc(r.run)}">${esc(t("h.again"))}</button>` : ""}</td></tr>`).join("") : "";
+  $$("#h-table input").forEach(c => c.onchange = () => { picked = picked.filter(x => x !== c.dataset.run); if (c.checked) picked.push(c.dataset.run); picked = picked.slice(-2); renderRuns(); });
+  $$("#h-table [data-replay]").forEach(a => a.onclick = () => { follow(a.dataset.replay); show("live"); return false; });
+  $$("#h-table [data-pin]").forEach(b => b.onclick = guard(async () => { await api("pin", {run: META.baseline === b.dataset.pin ? null : b.dataset.pin}); loadRuns(); }));
+  $$("#h-table [data-again]").forEach(b => b.onclick = guard(async () => { await api("queue", {again: b.dataset.again}); toast(t("st.queued")); loadQueue(); }));
+  $("#h-cmp").disabled = picked.length !== 2;
+}
+$("#h-cmp").onclick = () => { cmpPick = picked.slice().sort((a, b) => RUNS.findIndex(r => r.run === b) - RUNS.findIndex(r => r.run === a)); show("cmp"); };
+
+let cmpPick = null, CMP = null;
+async function loadCompare() {
+  if (!RUNS.length) { try { RUNS = await api("runs"); META = await api("meta"); } catch (e) { return toast(e.message); } }
+  const ok = RUNS.filter(r => r.started && !r.error && r.ahead);
+  const [a, b] = cmpPick || [META?.baseline && ok.some(r => r.run === META.baseline) ? META.baseline : ok[1]?.run, ok[0]?.run];
+  const opts = sel => ok.map(r => `<option ${r.run === sel ? "selected" : ""}>${esc(r.run)}</option>`).join("");
+  $("#c-a").innerHTML = opts(a); $("#c-b").innerHTML = opts(b);
+  await runCompare();
+}
+const runCompare = guard(async () => {
+  const a = $("#c-a").value, b = $("#c-b").value;
+  if (!a || !b) { CMP = null; $("#c-note").textContent = t("c.pick"); $("#c-table").innerHTML = $("#c-chart").innerHTML = ""; return; }
+  cmpPick = [a, b];
+  CMP = await api(`compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+  renderCompare();
+});
+$("#c-a").onchange = $("#c-b").onchange = runCompare; $("#c-only").onchange = () => renderCompare();
+function renderCompare() {
+  if (!CMP) return;
+  const rows = CMP.rows.filter(r => !$("#c-only").checked || !r.noise);
+  $("#c-env").innerHTML = CMP.env.length ? `<div class="prob warn">${esc(t("c.env"))} ${CMP.env.map(esc).join("; ")}</div>` : "";
+  $("#c-note").textContent = CMP.rows.length ? t("c.note", ...CMP.noise) : t("c.none");
+  const bars = rows.filter(r => r.key === "gbps").slice(0, 40), H = 20, lim = Math.max(5, ...bars.map(r => Math.abs(r.delta)));
+  const svg = $("#c-chart");
+  svg.setAttribute("viewBox", `0 0 1100 ${bars.length * H + 10}`);
+  svg.innerHTML = `<line x1="750" x2="750" y1="0" y2="${bars.length * H + 10}" stroke="var(--line)"/>` + bars.map((r, i) => {
+    const w = Math.abs(r.delta) / lim * 280, x = r.delta < 0 ? 750 - w : 750, col = r.noise ? "var(--mute)" : r.better ? "var(--ours)" : "var(--bad)";
+    return `<text x="420" y="${i * H + 15}" font-size="12" text-anchor="end">${esc(r.case)} · ${esc(r.core)} · ${esc(r.title)}</text><rect x="${x}" y="${i * H + 5}" width="${Math.max(w, 1)}" height="12" rx="2" fill="${col}" opacity="${r.noise ? .5 : .9}"/><text x="${r.delta < 0 ? x - 4 : x + w + 4}" y="${i * H + 15}" font-size="12" text-anchor="${r.delta < 0 ? "end" : "start"}">${pct(r.delta)}</text>`;
+  }).join("");
+  $("#c-table").innerHTML = rows.length ? `<tr><th>case</th><th class="l">core</th><th class="l">metric</th><th>A</th><th>B</th><th>Δ</th></tr>` + rows.map(r =>
+    `<tr><td>${esc(r.case)}</td><td class="l">${esc(r.core)}</td><td class="l">${esc(r.title)}</td><td>${num(r.a, 3)}</td><td>${num(r.b, 3)}</td><td class="${r.noise ? "mute" : r.better ? "win" : "lose"}">${pct(r.delta)}</td></tr>`).join("") : "";
+}
+
+let STANDS = [], stand = null, standData = null;
+const TOP = [["port", "f.port", "f.porthint"], ["dir", "f.dir"], ["irq", "f.irq"], ["known_hosts", "f.kh"], ["topology", "f.topo", "f.topohint"]];
+const HOST = [["ssh", "f.ssh"], ["ssh_port", "f.sshport"], ["user", "f.user"], ["auth", "f.auth"], ["key", "f.key"], ["jump", "f.jump"], ["addr", "f.addr", "f.addrhint"], ["proxy_cpus", "f.pcpu"], ["load_cpus", "f.lcpu"], ["irq_cpus", "f.icpu"]];
+async function loadStands() {
+  try { STANDS = await api("stands"); } catch (e) { return toast(e.message); }
+  if (!stand && STANDS.length) stand = STANDS[0];
+  if (stand && STANDS.includes(stand)) { try { standData = await api("stands/" + encodeURIComponent(stand)); } catch (e) { toast(e.message); } }
+  renderStands();
+}
+function field(prefix, [k, label, hint], data) {
+  const v = data?.[k] ?? "";
+  const input = k === "auth" ? `<select data-k="${prefix}${k}">${["key", "agent", "alias"].map(a => `<option ${a === (v || (data?.key ? "key" : "agent")) ? "selected" : ""}>${a}</option>`).join("")}</select>`
+    : `<input class="w" data-k="${prefix}${k}" value="${esc(v)}" placeholder="${k === "port" ? 443 : k === "dir" ? "/opt/benchlab" : k === "topology" ? "nic" : ""}">`;
+  return `<b>${esc(t(label))}</b><span>${input}${hint ? ` <span class="mute">${esc(t(hint))}</span>` : ""}</span>`;
+}
+function renderStands() {
+  $("#s-list").innerHTML = STANDS.map(s => `<button class="btn ${s === stand ? "pri" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("") || `<p class="mute">${esc(t("s.empty"))}</p>`;
+  $$("#s-list button").forEach(b => b.onclick = () => { stand = b.dataset.s; $("#s-res").innerHTML = ""; loadStands(); });
+  $("#s-title").textContent = stand ? stand + (stand === "remote.local" ? " — " + t("s.legacy") : "") : "";
+  $("#s-top").innerHTML = TOP.map(f => field("", f, standData)).join("");
+  for (const role of ["client", "server"]) $("#s-" + role).innerHTML = `<h3>${esc(t(role))}</h3><div class="kv">${HOST.map(f => field(role + ".", f, standData?.[role])).join("")}</div>`;
+  $$("#s-save,#s-check,#s-prep").forEach(b => b.disabled = !stand);
+}
+function standBody() {
+  const out = {client: {}, server: {}};
+  $$("[data-k]").forEach(e => { const v = e.value.trim(); if (!v) return; const [a, b] = e.dataset.k.split("."); b ? out[a][b] = v : out[a] = v; });
+  return out;
+}
+$("#s-add").onclick = () => { const n = $("#s-new").value.trim(); if (!n) return; stand = n; standData = {client: {}, server: {}}; if (!STANDS.includes(n)) STANDS.push(n); renderStands(); };
+$("#s-save").onclick = guard(async () => {
+  let name = stand;
+  if (name === "remote.local") { name = prompt("name", "main"); if (!name) return; }
+  await api("stands/" + encodeURIComponent(name), standBody()); stand = name; toast(t("saved")); META = null; loadMeta(); loadStands();
+});
+async function standAction(what) {
+  $("#s-res").innerHTML = `<p class="mute">${esc(t("checking"))}</p>`;
+  try {
+    const r = await api(`stands/${encodeURIComponent(stand)}/${what}`, {});
+    if (what === "prepare") { $("#s-res").innerHTML = ["client", "server"].map(h => `<h3>${esc(t(h))}: ${r[h].ok ? "ok" : "FAILED"}</h3><div class="mono">${esc(r[h].log)}</div>`).join(""); return; }
+    const cell = c => c ? `<td class="${c.ok ? "" : "err"}">${c.ok ? "✓" : "✗"} ${esc(c.text)}</td>` : "<td class='mute'>—</td>";
+    $("#s-res").innerHTML = `<h3 style="margin-top:14px" class="${r.ok ? "win" : "err"}">${esc(t(r.ok ? "ready" : "notready"))}</h3><table><tr><th></th><th>${esc(t("client"))}</th><th>${esc(t("server"))}</th></tr>` +
+      r.rows.map(row => `<tr><td>${esc(row.what)}</td>${"value" in row ? `<td colspan="2" class="${row.ok ? "" : "err"}" style="text-align:left">${row.ok ? "✓" : "✗"} ${esc(row.value)}</td>` : cell(row.client) + cell(row.server)}</tr>`).join("") + "</table>" +
+      r.problems.map(p => `<div class="prob ${p.level === "warn" ? "warn" : ""}"><b>${esc(p.text)}</b><br>${esc(t("fix"))}: ${esc(p.fix)}<br><span class="mute">${esc(t("skips"))}: ${esc(p.skips)}</span></div>`).join("");
+  } catch (e) { $("#s-res").innerHTML = `<div class="prob">${esc(e.message)}</div>`; }
+}
+$("#s-check").onclick = () => standAction("check"); $("#s-prep").onclick = () => standAction("prepare");
+
+async function loadMeta() {
+  try { META = await api("meta"); } catch (e) { return toast(e.message); }
+  form.stand ??= META.stands[0] || "local";
+  renderForm();
+}
+function renderAll() { renderLive(); renderForm(); renderRuns(); renderCompare(); renderStands(); loadQueue(); }
+applyI18n(); loadMeta(); show(tab); poll(); loadQueue();
+setInterval(poll, 2000); setInterval(loadQueue, 3000);
+</script>
+</body>
+</html>

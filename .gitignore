@@ -1,0 +1,8 @@
+/cores/
+/state/
+/results/
+/configs/
+__pycache__/
+/remote.local.toml
+/stands/*
+!/stands/example.toml
