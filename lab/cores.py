@@ -49,11 +49,11 @@ ALL = [name for name, spec in CORES.items() if not spec.get("optional")]
 RELEASES = {
     "sing-box": {
         "repo": "SagerNet/sing-box",
-        "version": "v1.14.7",
-        "asset": "sing-box-1.14.7-linux-amd64.tar.gz",
+        "version": "v1.14.8",
+        "asset": "sing-box-1.14.8-linux-amd64.tar.gz",
         "member": "sing-box",
-        "archive_sha256": "f75e976ec0159c7d4734708d66247303a3f5c923614aa37c5764bfd82e57b97a",
-        "sha256": "9e78e52b356858f8175d60277010067b0962c85d80b07a9e641e9653153c3649",
+        "archive_sha256": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7",
+        "sha256": "f2cee371635fc99156d6c86258d9edad03caa36091f62c96eef9817aa7aad48c",
     },
     "xray": {
         "repo": "XTLS/Xray-core",
@@ -65,11 +65,11 @@ RELEASES = {
     },
     "tachyon": {
         "repo": "Dushnilin/tachyon-core",
-        "version": "v0.6.9",
-        "asset": "tachyon-core-linux-amd64-v0.6.9.tar.gz",
-        "member": "tachyon-core-linux-amd64-v0.6.9",
-        "archive_sha256": "1f28345a630df9a79ac89b0c1a5fd97ee6e53bd2c0cccdcd5e1096db93b9f131",
-        "sha256": "2f3b41992e3d2824a726964c785af0c7c4de79052a11f3aef61dc6597bb98814",
+        "version": "v0.7.3",
+        "asset": "tachyon-core-linux-amd64-v0.7.3.tar.gz",
+        "member": "tachyon-core-linux-amd64-v0.7.3",
+        "archive_sha256": "47f57e8924423ebbb4ee033b3f12a7866344d94a3517869ea18e458c50ec42d9",
+        "sha256": "8caa8ebc6cd9230b427791432dec02b8d125fb8a28f10481722575435b9551c9",
     },
 }
 
